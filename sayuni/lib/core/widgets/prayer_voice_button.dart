@@ -193,7 +193,7 @@ class _PrayerVoiceButtonState extends State<PrayerVoiceButton>
                           : _speaking
                               ? 'Simamisha usomaji'
                               : 'Sikiliza ombi',
-                      style: AppTypography.labelMedium(color: AppColors.textPrimary)
+                      style: AppTypography.labelLarge(color: AppColors.textPrimary)
                           .copyWith(fontWeight: FontWeight.w600),
                     ),
                   ],

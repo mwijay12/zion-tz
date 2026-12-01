@@ -841,8 +841,8 @@ class _OnlineRadioScreenState extends State<OnlineRadioScreen> {
                                   color: AppColors.gold.withOpacity(0.35)),
                             ),
                             child: const Center(
-                              child:
-                                  const Icon(Icons.public_rounded, size: 24, color: AppColors.textSecondary),
+                              child: Icon(Icons.public_rounded,
+                                  size: 24, color: AppColors.textSecondary),
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -1275,6 +1275,7 @@ class _OnlineRadioScreenState extends State<OnlineRadioScreen> {
                 ),
             ],
           ),
+        ),
         ),
       ),
     );

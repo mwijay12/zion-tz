@@ -53,6 +53,45 @@
 </head>
 <body>
   <!--
+    Web launch surface. Mirrors the Flutter splash (dark navy, gold mark) so the
+    handover when the engine paints its first frame is a dissolve, not a swap.
+    Removed by the loader below as soon as Flutter takes over.
+  -->
+  <div id="sayuni-boot">
+    <div class="sb-mark">ZJ</div>
+    <div class="sb-word">SAYUNI JERUSALEM</div>
+    <div class="sb-bar"><span></span></div>
+  </div>
+  <style>
+    #sayuni-boot{position:fixed;inset:0;display:grid;place-items:center;gap:0;
+      background:radial-gradient(120% 80% at 20% 10%,#1b2a6b 0,transparent 60%),
+                 radial-gradient(120% 90% at 85% 90%,#0a2540 0,transparent 55%),
+                 linear-gradient(160deg,#060b1a,#0a1124 45%,#04070f);
+      z-index:9999;transition:opacity .45s ease}
+    #sayuni-boot.sb-out{opacity:0;pointer-events:none}
+    #sayuni-boot .sb-mark{width:84px;height:84px;border-radius:50%;display:grid;
+      place-items:center;font:800 26px/1 Georgia,serif;letter-spacing:2px;
+      color:#f7e7b6;background:radial-gradient(circle at 32% 28%,#1b2f68,#071022 72%);
+      border:1px solid rgba(197,155,39,.55);
+      box-shadow:0 0 0 0 rgba(197,155,39,.35),0 18px 50px rgba(0,0,0,.55);
+      animation:sb-pulse 2.4s ease-in-out infinite}
+    #sayuni-boot .sb-word{margin-top:16px;font:700 13px/1 Georgia,serif;
+      letter-spacing:.28em;color:#f2e5c2}
+    #sayuni-boot .sb-bar{margin-top:14px;width:148px;height:2px;border-radius:999px;
+      overflow:hidden;background:rgba(255,255,255,.12)}
+    #sayuni-boot .sb-bar span{display:block;width:42%;height:100%;border-radius:999px;
+      background:linear-gradient(90deg,transparent,#c59b27,#f7e7b6,transparent);
+      animation:sb-sweep 1.5s cubic-bezier(.65,0,.35,1) infinite}
+    @keyframes sb-pulse{0%,100%{box-shadow:0 0 0 0 rgba(197,155,39,.32),0 18px 50px rgba(0,0,0,.55)}
+      50%{box-shadow:0 0 0 14px rgba(197,155,39,0),0 18px 50px rgba(0,0,0,.55)}}
+    @keyframes sb-sweep{0%{transform:translateX(-120%)}100%{transform:translateX(340%)}}
+    @media (prefers-reduced-motion:reduce){
+      #sayuni-boot .sb-mark,#sayuni-boot .sb-bar span{animation:none}
+      #sayuni-boot .sb-bar span{width:100%;opacity:.6}
+    }
+  </style>
+
+  <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
     or to give the user feedback during the initialization process.
@@ -60,6 +99,21 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    // Hand over only once Flutter has a first frame to show, so the boot
+    // surface never uncovers an empty page. If the engine takes longer than
+    // 12s the surface is removed anyway rather than masking a hard failure.
+    (function () {
+      var boot = document.getElementById('sayuni-boot');
+      if (!boot) return;
+      function drop() {
+        boot.classList.add('sb-out');
+        setTimeout(function () { boot.remove(); }, 500);
+      }
+      window.addEventListener('flutter-first-frame', drop);
+      setTimeout(drop, 12000);
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

@@ -11,6 +11,7 @@ import { churchSync } from './services/churchSyncService';
 import { loadStored, saveStored, STORAGE_KEYS } from './utils/storage';
 import { AuthModal } from './components/AuthModal';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import { BootSplash } from './components/ui/BootSplash';
 /**
  * Module-level code splitting.
  *
@@ -148,19 +149,15 @@ export function App() {
   };
 
   if (!authReady) {
+    // Was a single line of grey text. Now the church mark over the silk, which
+    // also pre-warms the same surface the sign-in screen uses, so arriving at
+    // the login form is a fade rather than a flash of white.
     return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'var(--surface)',
-        color: 'var(--text-muted)',
-        fontFamily: 'var(--font-cinzel)',
-        fontSize: '0.95rem'
-      }}>
-        Zion Jerusalem Portal...
-      </div>
+      <BootSplash
+        title={isSw ? 'Sayuni Jerusalem' : 'Zion Jerusalem'}
+        subtitle={isSw ? 'Inafungua portal ya viongozi' : 'Opening the leadership portal'}
+        initials="ZJ"
+      />
     );
   }
 

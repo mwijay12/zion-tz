@@ -7,6 +7,7 @@ import {
   type PortalUser,
 } from '../services/authService';
 import type { Language, UserRole } from '../types';
+import Silk from './ui/Silk';
 
 interface AuthModalProps {
   language: Language;
@@ -79,29 +80,62 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
+  // Sign-in sits on the silk only when it IS the page — i.e. the signed-out
+  // full-screen case, which `App` renders without an `onClose`. When the modal
+  // is reopened on top of the portal there is already a live app underneath,
+  // and a second full-viewport shader would cost frames for nothing. The card
+  // keeps its own glass styling either way, so the church mark and the
+  // credentials stay legible whatever is behind them.
+  const onSilk = !onClose;
+
   return (
     <div style={{
       position: 'fixed',
       inset: 0,
-      backgroundColor: 'rgba(10, 37, 64, 0.75)',
-      backdropFilter: 'blur(8px)',
+      // When the modal is reopened over the portal the silk would be a
+      // second full-screen canvas for no reason. Behind-the-scenes dim only.
+      backgroundColor: onSilk ? 'transparent' : 'rgba(10, 37, 64, 0.75)',
+      backdropFilter: onSilk ? 'none' : 'blur(8px)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       zIndex: 9999,
-      padding: '1rem'
+      padding: '1rem',
+      overflowY: 'auto'
     }}>
+      {onSilk && (
+        <div className="silk-stage" aria-hidden="true">
+          <Silk
+            color="#0d2f6b"
+            sheenColor="#c59b27"
+            speed={4}
+            scale={1.05}
+            depth={0.62}
+            sheen={0.6}
+            glow={0.4}
+            ripple={1.1}
+            noiseIntensity={1.9}
+            fade={0.25}
+            intro
+            clickRipple
+          />
+          <div className="silk-grain" />
+          <div className="silk-vignette" />
+        </div>
+      )}
       <div 
-        className="church-card"
+        className={onSilk ? 'auth-on-silk' : 'church-card'}
         style={{
           maxWidth: '460px',
           width: '100%',
           padding: '2rem',
           borderRadius: '24px',
-          background: 'var(--surface)',
-          border: '1.5px solid var(--border-gold)',
-          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.35)',
-          position: 'relative'
+          position: 'relative',
+          ...(onSilk ? null : {
+            background: 'var(--surface)',
+            border: '1.5px solid var(--border-gold)',
+            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.35)',
+          })
         }}
       >
         <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>

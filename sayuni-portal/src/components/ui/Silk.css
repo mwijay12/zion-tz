@@ -1,0 +1,223 @@
+.silk-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.silk-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ==========================================================================
+   SIGN-IN / BOOT SURFACE
+   The silk sits behind the sign-in card and the boot splash. Everything here
+   is presentational; the components degrade to a gradient when WebGL2 is
+   unavailable, so no layout depends on the canvas existing.
+   ========================================================================== */
+
+.silk-stage {
+  position: fixed;
+  inset: 0;
+  /* Fallback fabric for browsers without WebGL2 — same palette, no GPU. */
+  background:
+    radial-gradient(120% 80% at 20% 10%, #1b2a6b 0%, transparent 60%),
+    radial-gradient(120% 90% at 85% 90%, #0a2540 0%, transparent 55%),
+    linear-gradient(160deg, #060b1a 0%, #0a1124 45%, #04070f 100%);
+  overflow: hidden;
+}
+
+.silk-stage > .silk-container {
+  position: absolute;
+  inset: 0;
+}
+
+/* Film grain laid over the silk: a second, cheaper texture that keeps large
+   flat areas from looking like a gradient. Generated as an inline SVG
+   turbulence so it costs one asset-less request and tiles at 180px. */
+.silk-grain {
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  opacity: 0.14;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='0.55'/></svg>");
+  background-size: 180px 180px;
+  animation: silk-grain-shift 900ms steps(4, end) infinite;
+  will-change: transform;
+}
+
+@keyframes silk-grain-shift {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-2%, 1%, 0); }
+  50% { transform: translate3d(1%, -2%, 0); }
+  75% { transform: translate3d(-1%, -1%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+/* Vignette: pulls the eye to the card and hides the canvas edges. */
+.silk-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    90% 70% at 50% 45%,
+    transparent 35%,
+    rgba(3, 6, 14, 0.55) 78%,
+    rgba(3, 6, 14, 0.85) 100%
+  );
+}
+
+/* Sign-in card floating on the silk. Glass, not a solid panel: the fabric has
+   to stay visible through it or the background is wasted. */
+.auth-on-silk {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 460px;
+  border-radius: 24px;
+  padding: 2rem;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary-gold, #c59b27) 45%, transparent);
+  box-shadow:
+    0 32px 80px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  animation: auth-card-in 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes auth-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.97);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* The sign-in form itself arrives after the card so the eye has a path. */
+.auth-on-silk .auth-field-enter {
+  animation: auth-field-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.auth-on-silk .auth-field-enter:nth-child(1) { animation-delay: 160ms; }
+.auth-on-silk .auth-field-enter:nth-child(2) { animation-delay: 230ms; }
+.auth-on-silk .auth-field-enter:nth-child(3) { animation-delay: 300ms; }
+
+@keyframes auth-field-in {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Boot splash: shown while Firebase restores a session, before either the
+   portal or the sign-in screen is known to be the right next screen. */
+.boot-splash {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 50;
+  animation: boot-out 520ms ease 900ms both;
+}
+
+@keyframes boot-out {
+  to { opacity: 0; visibility: hidden; }
+}
+
+.boot-splash-inner {
+  display: grid;
+  justify-items: center;
+  gap: 1.1rem;
+  text-align: center;
+  padding: 1.5rem;
+}
+
+.boot-mark {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-cinzel, serif);
+  font-weight: 800;
+  font-size: 1.5rem;
+  letter-spacing: 0.06em;
+  color: #f7e7b6;
+  background: radial-gradient(circle at 32% 28%, #1b2f68, #071022 72%);
+  border: 1px solid rgba(197, 155, 39, 0.55);
+  box-shadow:
+    0 0 0 0 rgba(197, 155, 39, 0.35),
+    0 18px 50px rgba(0, 0, 0, 0.55);
+  animation: boot-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes boot-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(197, 155, 39, 0.32), 0 18px 50px rgba(0, 0, 0, 0.55); }
+  50%      { box-shadow: 0 0 0 14px rgba(197, 155, 39, 0), 0 18px 50px rgba(0, 0, 0, 0.55); }
+}
+
+.boot-word {
+  font-family: var(--font-cinzel, serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #f2e5c2;
+}
+
+.boot-sub {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: rgba(226, 232, 240, 0.62);
+}
+
+.boot-bar {
+  width: 148px;
+  height: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.boot-bar::after {
+  content: '';
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, #c59b27, #f7e7b6, transparent);
+  animation: boot-sweep 1.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes boot-sweep {
+  0%   { transform: translateX(-120%); }
+  100% { transform: translateX(340%); }
+}
+
+/* Reduced motion: the silk stops on its own (the component checks the media
+   query), and every decorative animation here collapses to "already there". */
+@media (prefers-reduced-motion: reduce) {
+  .silk-grain,
+  .auth-on-silk,
+  .auth-on-silk .auth-field-enter,
+  .boot-mark {
+    animation: none !important;
+  }
+  .boot-bar::after {
+    animation: none !important;
+    width: 100%;
+    opacity: 0.6;
+  }
+  .boot-splash {
+    animation: boot-out 200ms ease 400ms both;
+  }
+}

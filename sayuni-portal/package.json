@@ -9,9 +9,10 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:rules": "node scripts/rules-contract-test.mjs",
-    "test": "npm run test:rules && npm run test:contract && npm run test:pdf",
+    "test": "npm run test:rules && npm run test:contract && npm run test:pdf && npm run test:silk",
     "test:contract": "node scripts/data-contract-test.mjs",
-    "test:pdf": "node scripts/pdf-vector-test.mjs"
+    "test:pdf": "node scripts/pdf-vector-test.mjs",
+    "test:silk": "node scripts/silk-contract-test.mjs"
   },
   "dependencies": {
     "firebase": "^12.19.0",

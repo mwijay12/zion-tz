@@ -15,6 +15,7 @@ import 'core/services/database_service.dart';
 import 'core/theme/church_theme_service.dart';
 import 'features/auth/presentation/onboarding_auth_screen.dart';
 import 'features/navigation/presentation/main_scaffold.dart';
+import 'core/widgets/silk/sayuni_splash.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -95,8 +96,39 @@ void _initBackgroundServices() {
   });
 }
 
-class SayuniApp extends StatelessWidget {
+class SayuniApp extends StatefulWidget {
   const SayuniApp({super.key});
+
+  @override
+  State<SayuniApp> createState() => _SayuniAppState();
+}
+
+class _SayuniAppState extends State<SayuniApp> {
+  /// Show the arrival screen for its scripted entrance, then hand over.
+  ///
+  /// `main()` deliberately runs `runApp` immediately and initialises Firebase,
+  /// notifications, audio and sync in the background. Without a hold, the
+  /// member watched the shell assemble itself as each future resolved. Without
+  /// a *bounded* hold, a slow network would trap them behind a logo. So: fixed
+  /// beat, then the real screen, regardless of what has not answered yet —
+  /// every service already degrades by itself (see `_initBackgroundServices`).
+  static const Duration _splashHold = Duration(milliseconds: 1500);
+  bool _splashDone = false;
+  Timer? _splashTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _splashTimer = Timer(_splashHold, () {
+      if (mounted) setState(() => _splashDone = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _splashTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -130,8 +162,11 @@ class SayuniApp extends StatelessWidget {
           scrollBehavior: const MaterialScrollBehavior().copyWith(
             physics: const BouncingScrollPhysics(),
           ),
-          home:
-              isOnboarded ? const MainScaffold() : const OnboardingAuthScreen(),
+          home: _splashDone
+              ? (isOnboarded
+                  ? const MainScaffold()
+                  : const OnboardingAuthScreen())
+              : const SayuniSplash(),
         );
       },
     );

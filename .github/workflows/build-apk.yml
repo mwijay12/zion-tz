@@ -120,10 +120,6 @@ jobs:
           # published APK, so the toolchain is known-good beyond this gate.
           set +e
           FLAGS="--android-skip-build-dependency-validation"
-          # TEMP: stacktrace, to identify which plugin forces the root
-          # build.gradle.kts DSL evaluation. Remove once the cause is fixed.
-          export ORG_GRADLE_PROJECT_org.gradle.warning.mode=all
-          FLAGS="$FLAGS --verbose-system-logs"
           if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
             flutter build apk --release $FLAGS > /tmp/build.log 2>&1
           else
@@ -131,7 +127,7 @@ jobs:
           fi
           code=$?
           if [ $code -ne 0 ]; then
-            msg=$(grep -v '^$' /tmp/build.log | grep -A30 'What went wrong' | tail -40 | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk '{printf "%s%%0A", $0}')
+            msg=$(grep -v '^$' /tmp/build.log | tail -40 | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=APK build failed::${msg}"
             exit $code
           fi

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Launch-window colours.
+
+  These exist so the Android window that appears *before* Flutter draws its
+  first frame is already the same colour as the Flutter splash. Previously the
+  window was plain white (light) or plain black (dark) and the app flashed twice
+  on every cold start: white, then the splash, then the screen.
+-->
+<resources>
+    <color name="splash_background">#04070F</color>
+    <color name="splash_background_light">#F8FAFC</color>
+</resources>

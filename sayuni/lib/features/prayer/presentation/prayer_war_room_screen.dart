@@ -11,6 +11,8 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/utils/top_notification.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/module_decor.dart';
+import '../../../core/widgets/prayer_voice_button.dart';
+import '../../../core/widgets/themed_status_bar.dart';
 
 class PrayerWarRoomScreen extends StatefulWidget {
   final bool isEmbedded;
@@ -442,38 +444,39 @@ class _PrayerWarRoomScreenState extends State<PrayerWarRoomScreen>
         ),
       );
     }
-
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
-      appBar: AppBar(
-        title: Text(
-          'Chumba cha Maombi & Mfungo',
-          style: AppTypography.titleMedium(color: AppColors.textPrimary),
+    return ThemedStatusBar(
+      child: Scaffold(
+        backgroundColor: AppColors.canvas,
+        appBar: AppBar(
+          title: Text(
+            'Chumba cha Maombi & Mfungo',
+            style: AppTypography.titleMedium(color: AppColors.textPrimary),
+          ),
+          backgroundColor: AppColors.surface,
+          elevation: 0,
+          bottom: TabBar(
+            controller: _tabController,
+            labelColor: AppColors.primary,
+            unselectedLabelColor: AppColors.textSecondary,
+            indicatorColor: AppColors.primary,
+            indicatorWeight: 3,
+            tabs: const [
+              Tab(
+                  icon: Icon(Icons.timer_rounded, size: 20),
+                  text: 'Mfungo wa Sayuni'),
+              Tab(
+                  icon: Icon(Icons.shield_rounded, size: 20),
+                  text: 'Maombi ya Dharura'),
+            ],
+          ),
         ),
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        bottom: TabBar(
+        body: TabBarView(
           controller: _tabController,
-          labelColor: AppColors.primary,
-          unselectedLabelColor: AppColors.textSecondary,
-          indicatorColor: AppColors.primary,
-          indicatorWeight: 3,
-          tabs: const [
-            Tab(
-                icon: Icon(Icons.timer_rounded, size: 20),
-                text: 'Mfungo wa Sayuni'),
-            Tab(
-                icon: Icon(Icons.shield_rounded, size: 20),
-                text: 'Maombi ya Dharura'),
+          children: [
+            _buildFastingTab(),
+            _buildWarRoomTab(),
           ],
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildFastingTab(),
-          _buildWarRoomTab(),
-        ],
       ),
     );
   }
@@ -931,7 +934,18 @@ class _PrayerWarRoomScreenState extends State<PrayerWarRoomScreen>
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 4),
+                      // Read the request aloud. A member who cannot read, or
+                      // whose eyes are tired, should still be able to pray it —
+                      // and hearing a request is a different act from scanning
+                      // it. Compact variant: this row already carries the
+                      // urgency badge, intercessor count and the join action.
+                      PrayerVoiceButton(
+                        compact: true,
+                        title: req['title']?.toString(),
+                        text: req['description']?.toString() ?? '',
+                      ),
+                      const SizedBox(width: 4),
                       TextButton.icon(
                         onPressed: () => _toggleStandInGap(reqIndex),
                         icon: Icon(

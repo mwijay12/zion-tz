@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/services/church_audio_service.dart';
 import '../../../core/services/radio_browser_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/themed_status_bar.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_card.dart';
@@ -45,42 +46,42 @@ class _OnlineRadioScreenState extends State<OnlineRadioScreen> {
   final List<Map<String, String>> _tabs = [
     {
       'id': 'all',
-      'label': 'Vituo Vyote vya Injili 🌍',
+      'label': 'Vituo Vyote vya Injili',
       'title': 'Vituo 1,000+ vya Injili Duniani'
     },
     {
       'id': 'afrogospel',
-      'label': 'Afro Gospel 🇳🇬',
+      'label': 'Afro Gospel',
       'title': 'Afro Gospel (Afrika & Nigeria)'
     },
     {
       'id': 'tanzania',
-      'label': 'Tanzania 🇹🇿',
+      'label': 'Tanzania',
       'title': 'Radio za Injili Tanzania'
     },
     {
       'id': 'global',
-      'label': 'Injili & Worship 🕊️',
+      'label': 'Injili na Kuabudu',
       'title': 'Global Christian & Worship'
     },
     {
       'id': 'news',
-      'label': 'Habari & Taarifa 📰',
+      'label': 'Habari na Taarifa',
       'title': 'Habari & Taarifa za Kikanisa'
     },
-    {'id': 'search', 'label': 'Tafuta 🔍', 'title': 'Tafuta Radio ya Injili'},
+    {'id': 'search', 'label': 'Tafuta', 'title': 'Tafuta Radio ya Injili'},
   ];
 
   final List<Map<String, String>> _genreChips = [
-    {'id': 'wote', 'label': '🌟 Injili Zote 1,000+'},
-    {'id': 'gospel', 'label': '🙏 Sifa & Kuabudu'},
-    {'id': 'worship', 'label': '🕊️ Kuabudu (Worship)'},
-    {'id': 'swahili', 'label': '🇹🇿 Injili Kiswahili'},
-    {'id': 'african', 'label': '🇳🇬 Afro Gospel'},
-    {'id': 'christian', 'label': '✝️ Mahubiri & Neno'},
-    {'id': 'choir', 'label': '🎼 Kwaya & Tenzi'},
-    {'id': 'hymns', 'label': '📖 Tenzi za Rohoni'},
-    {'id': 'prayer', 'label': '🔥 Maombi & Sala'},
+    {'id': 'wote', 'label': 'Injili Zote 1,000+'},
+    {'id': 'gospel', 'label': 'Sifa na Kuabudu'},
+    {'id': 'worship', 'label': 'Kuabudu (Worship)'},
+    {'id': 'swahili', 'label': 'Injili Kiswahili'},
+    {'id': 'african', 'label': 'Afro Gospel'},
+    {'id': 'christian', 'label': 'Mahubiri na Neno'},
+    {'id': 'choir', 'label': 'Kwaya na Tenzi'},
+    {'id': 'hymns', 'label': 'Tenzi za Rohoni'},
+    {'id': 'prayer', 'label': 'Maombi na Sala'},
   ];
 
   @override
@@ -580,9 +581,14 @@ class _OnlineRadioScreenState extends State<OnlineRadioScreen> {
       orElse: () => _tabs[0],
     );
 
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
-      body: SafeArea(
+    // The screen draws its own header (SafeArea + Row), so the theme's
+    // AppBar-based overlay style never applies and the status bar kept icons
+    // from whichever screen was open before — white on a light canvas. This
+    // wrapper derives the icon colour from the colour actually behind it.
+    return ThemedStatusBar(
+      child: Scaffold(
+        backgroundColor: AppColors.canvas,
+        body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
           onRefresh: _loadAllStations,
@@ -834,9 +840,9 @@ class _OnlineRadioScreenState extends State<OnlineRadioScreen> {
                               border: Border.all(
                                   color: AppColors.gold.withOpacity(0.35)),
                             ),
-                            child: const Center(
-                              child:
-                                  Text('🇳🇬', style: TextStyle(fontSize: 26)),
+                            child: Center(
+                              child: Icon(Icons.public_rounded,
+                                  size: 24, color: AppColors.textSecondary),
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -1269,6 +1275,7 @@ class _OnlineRadioScreenState extends State<OnlineRadioScreen> {
                 ),
             ],
           ),
+        ),
         ),
       ),
     );

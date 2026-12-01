@@ -76,6 +76,11 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # GLSL fragment program behind the sign-in surface (lib/core/widgets/silk/).
+  # Compiled at build time by the flutter_gpu shader compiler; no runtime cost.
+  shaders:
+    - shaders/silk.frag
+
   assets:
     - assets/images/
     - assets/icon/

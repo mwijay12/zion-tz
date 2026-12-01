@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/services/app_language_service.dart';
 import '../../../core/services/church_auth_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/top_notification.dart';
 import '../../../core/widgets/glass_card.dart';
+import '../../../core/widgets/silk/grain_overlay.dart';
+import '../../../core/widgets/silk/silk_backdrop.dart';
 import '../../navigation/presentation/main_scaffold.dart';
 import '../../profile/presentation/pdpa_rights_screen.dart';
 import '../../profile/presentation/privacy_policy_screen.dart';
@@ -222,7 +225,29 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
 
     return Scaffold(
       backgroundColor: canvasColor,
-      body: SafeArea(
+      // The silk sits behind the credentials, not on top of them: the
+      // single-child scroll view stays fully interactive and the fabric only
+      // shows through the gaps and around the card.
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          SilkBackdrop(
+            color: isDark ? const Color(0xFF0D2F6B) : const Color(0xFFE4EDFF),
+            sheenColor: AppColors.gold,
+            lightMode: !isDark,
+            speed: 2.4,
+            scale: 1.15,
+            depth: isDark ? 0.58 : 0.4,
+            sheen: 0.5,
+            glow: 0.26,
+            noiseIntensity: 1.5,
+          ),
+          GrainOverlay(
+            opacity: isDark ? 0.09 : 0.06,
+            color: isDark ? Colors.white : Colors.black,
+            density: 7,
+          ),
+          SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -623,6 +648,8 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
             ],
           ),
         ),
+          ),
+        ],
       ),
     );
   }

@@ -91,6 +91,19 @@ class CopilotMessage {
   final bool isOffline;
   bool isActionExecuted;
 
+  /// Where an answer came from, when it came from the web.
+  ///
+  /// Empty for everything else. The copilot used to answer questions about
+  /// current events from model memory, which meant it stated a name with total
+  /// confidence long after that person had left office. Any answer that rests on
+  /// an external fact now arrives with the links it rests on, and the UI shows
+  /// them — an answer the member cannot check is how the wrong one survived.
+  final List<CopilotSource> sources;
+
+  /// True when the server actually looked this up rather than answering from
+  /// what the model already knew.
+  final bool isGrounded;
+
   CopilotMessage({
     required this.id,
     required this.text,
@@ -100,6 +113,8 @@ class CopilotMessage {
     this.actionData = const {},
     this.isOffline = false,
     this.isActionExecuted = false,
+    this.sources = const [],
+    this.isGrounded = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -111,6 +126,8 @@ class CopilotMessage {
         'actionData': actionData,
         'isOffline': isOffline,
         'isActionExecuted': isActionExecuted,
+        'sources': sources.map((s) => s.toJson()).toList(),
+        'isGrounded': isGrounded,
       };
 
   factory CopilotMessage.fromJson(Map<String, dynamic> json) {
@@ -128,6 +145,35 @@ class CopilotMessage {
       actionData: Map<String, dynamic>.from(json['actionData'] ?? {}),
       isOffline: json['isOffline'] ?? false,
       isActionExecuted: json['isActionExecuted'] ?? false,
+      sources: (json['sources'] as List?)
+              ?.whereType<Map>()
+              .map((m) => CopilotSource.fromJson(Map<String, dynamic>.from(m)))
+              .toList() ??
+          const [],
+      isGrounded: json['isGrounded'] ?? false,
     );
   }
+}
+
+/// A page the copilot's answer was drawn from.
+class CopilotSource {
+  final String title;
+  final String url;
+
+  const CopilotSource({required this.title, required this.url});
+
+  /// Hostname shown to the user. A long URL is unreadable in a chat bubble, and
+  /// the host is what tells them whether to trust it.
+  String get host {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.host.isEmpty) return url;
+    return uri.host.replaceFirst(RegExp(r'^www\.'), '');
+  }
+
+  factory CopilotSource.fromJson(Map<String, dynamic> json) => CopilotSource(
+        title: (json['title'] ?? '').toString(),
+        url: (json['url'] ?? '').toString(),
+      );
+
+  Map<String, dynamic> toJson() => {'title': title, 'url': url};
 }

@@ -406,29 +406,78 @@ class RadioBrowserService {
     ),
   ];
 
-  /// Queries mirrors in round-robin order with timeout
+  /// The mirror that last answered, tried first from then on.
+  ///
+  /// WHY: `_mirrors` has four entries. Querying them one at a time with a 6 s
+  /// timeout each means a single request can take up to 24 s when the first
+  /// mirror is slow, and `fetchAfroGospelRadios` alone makes three such
+  /// requests. The screen showed a spinner for well over a minute on a bad
+  /// network and the tab looked permanently stuck. Remembering the winner turns
+  /// every request after the first into a single attempt.
+  static String? _preferredMirror;
+
+  /// Queries the mirrors **in parallel** and returns the first list to arrive.
+  ///
+  /// Racing rather than sequencing is the whole fix: four mirrors tried at once
+  /// finishes in the time of the fastest one, not the sum. The losers are
+  /// abandoned, not cancelled at the socket level — `http.get` has no cancel —
+  /// so the timeout is also shorter (4 s) to bound how long a stranded request
+  /// can hold a socket.
   Future<List<dynamic>?> _queryApi(String path) async {
     final headers = {'User-Agent': _userAgent};
 
-    for (final mirror in _mirrors) {
+    // Prefer the known-good mirror, then the rest, without duplicating it.
+    final ordered = <String>[
+      if (_preferredMirror != null) _preferredMirror!,
+      ..._mirrors.where((m) => m != _preferredMirror),
+    ];
+
+    final completer = Completer<List<dynamic>?>();
+
+    Future<void> attempt(String mirror) async {
       try {
         final uri = Uri.parse('$mirror$path');
         final response = await http
             .get(uri, headers: headers)
-            .timeout(const Duration(seconds: 6));
+            .timeout(const Duration(seconds: 4));
 
         if (response.statusCode == 200) {
           final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-          if (decoded is List) {
-            return decoded;
+          if (decoded is List && !completer.isCompleted) {
+            _preferredMirror = mirror;
+            completer.complete(decoded);
+            return;
           }
         }
       } catch (e) {
-        debugPrint('Radio mirror $mirror error: $e. Trying fallback mirror...');
+        if (kDebugMode) debugPrint('Radio mirror $mirror failed: $e');
+      }
+      // This mirror is out of the race. If it was the last one, give up.
+      _pending.remove(mirror);
+      if (_pending.isEmpty && !completer.isCompleted) {
+        completer.complete(null);
       }
     }
-    return null;
+
+    _pending
+      ..clear()
+      ..addAll(ordered);
+
+    for (final mirror in ordered) {
+      unawaited(attempt(mirror));
+    }
+
+    // Hard ceiling. One slow mirror must never outlive the whole screen's
+    // patience; whatever arrived by now is what we use.
+    return completer.future.timeout(
+      const Duration(seconds: 5),
+      onTimeout: () => null,
+    );
   }
+
+  /// Mirrors still in the current race. Instance state is fine here: the service
+  /// is constructed per screen and requests are quick.
+  final Set<String> _pending = <String>{};
 
   /// Register station click to keep Radio Browser rankings accurate
   Future<void> registerStationClick(String stationuuid) async {

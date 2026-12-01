@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -46,10 +48,12 @@ android {
             // upgrade over an official build, but it installs and runs. That is
             // strictly better than shipping a 200 MB debug APK while waiting for
             // a keystore.
-            val keystoreProperties = java.util.Properties()
             val keystoreFile = rootProject.file("key.properties")
             if (keystoreFile.exists()) {
-                keystoreFile.inputStream().use { keystoreProperties.load(it) }
+                val keystoreProperties = Properties()
+                keystoreFile.inputStream().use { stream ->
+                    keystoreProperties.load(stream)
+                }
                 signingConfigs.create("release") {
                     storeFile = file(keystoreProperties.getProperty("storeFile"))
                     storePassword = keystoreProperties.getProperty("storePassword")

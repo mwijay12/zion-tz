@@ -40,13 +40,20 @@ jobs:
         working-directory: ./sayuni
         run: flutter pub get
 
-      # Release signing: `flutter build apk --release` FAILS without a
-      # keystore (no key.properties in the repo — by design, secrets are
-      # never committed). If the signing secrets are configured in GitHub
-      # (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
-      # ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD), decode them and build a
-      # properly signed release. Otherwise build a DEBUG apk and label it
-      # clearly — never publish a debug build as "Release".
+      # Release signing.
+      #
+      # If the secrets exist (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+      # ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD), decode them into
+      # android/key.properties and app/build.gradle.kts picks them up for the
+      # release signing config.
+      #
+      # If they do not exist, app/build.gradle.kts falls back to the debug key
+      # — and the build below is STILL a release build: --release, R8 minify,
+      # resource shrinking, per-ABI splits. That distinction matters. It used to
+      # be "no keystore → build debug", which is why the download was a 200 MB
+      # unoptimised blob while the actual fixes kept piling up. "Release" now
+      # describes how the code was compiled; "signed" describes whose key it
+      # carries. They are separate facts and the release notes state both.
       - name: Set up release signing (if secrets configured)
         id: signing
         working-directory: ./sayuni/android
@@ -62,7 +69,7 @@ jobs:
           EOF
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
-            echo "No signing secrets — will build DEBUG apk (demo only)."
+            echo "No official keystore — building RELEASE with the debug key."
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -120,11 +127,19 @@ jobs:
           # published APK, so the toolchain is known-good beyond this gate.
           set +e
           FLAGS="--android-skip-build-dependency-validation"
-          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            flutter build apk --release $FLAGS > /tmp/build.log 2>&1
-          else
-            flutter build apk --debug $FLAGS > /tmp/build.log 2>&1
-          fi
+          # ALWAYS release. A debug APK is ~200 MB and slower because it keeps
+          # the JIT, asserts and unstripped symbols; a release build is the
+          # same code with all of that removed. The project's build.gradle.kts
+          # falls back to the debug signing key for the release variant (see the
+          # TODO commented there), so a release build works with or without the
+          # official keystore — the only difference is what Play Store will
+          # accept, not whether it installs.
+          #
+          # --split-per-abi: Flutter's default fat APK carries native libraries
+          # for armeabi-v7a, arm64-v8a and x86_64 at once. Nearly every phone in
+          # use is arm64-v8a, so shipping all three triples the download for no
+          # benefit. Each split is a complete, installable APK.
+          flutter build apk --release $FLAGS --split-per-abi > /tmp/build.log 2>&1
           code=$?
           if [ $code -ne 0 ]; then
             msg=$(grep -v '^$' /tmp/build.log | tail -40 | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk '{printf "%s%%0A", $0}')
@@ -136,12 +151,23 @@ jobs:
       - name: Prepare APK Artifacts
         run: |
           mkdir -p release-artifacts
-          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            cp sayuni/build/app/outputs/flutter-apk/app-release.apk release-artifacts/Zion-Jerusalem-Release.apk
-            cp sayuni/build/app/outputs/flutter-apk/app-release.apk release-artifacts/Zion-Jerusalem-v1.0.0.apk
-          else
-            cp sayuni/build/app/outputs/flutter-apk/app-debug.apk release-artifacts/Zion-Jerusalem-Debug-Demo.apk
+          OUT=sayuni/build/app/outputs/flutter-apk
+          suffix=""
+          if [ "${{ steps.signing.outputs.signed }}" != "true" ]; then
+            suffix="-debug-key"
           fi
+          # Split APKs, named by ABI so it is obvious what to download.
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            src="$OUT/app-$abi-release.apk"
+            if [ -f "$src" ]; then
+              cp "$src" "release-artifacts/Zion-Jerusalem-$abi${suffix}.apk"
+            fi
+          done
+          # Universal fallback for anyone who does not know their ABI.
+          if [ -f "$OUT/app-release.apk" ]; then
+            cp "$OUT/app-release.apk" "release-artifacts/Zion-Jerusalem-universal${suffix}.apk"
+          fi
+          ls -la release-artifacts
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
@@ -155,42 +181,68 @@ jobs:
       # This gives the church a direct, always-current download link while
       # the signing keystore secrets are not configured. The official
       # v1.0.0-release tag remains signed-only.
-      - name: Publish DEBUG DEMO pre-release (unsigned builds only)
+      # No official keystore → still a RELEASE build, just signed with the
+      # debug key. Published as a pre-release under its own tag so it can never
+      # be confused with an official Play Store build, but it is the optimised,
+      # minified, per-ABI APK — not the 200 MB debug blob that used to be
+      # published here.
+      - name: Publish release (debug-key build) pre-release
         uses: softprops/action-gh-release@v2
         if: steps.signing.outputs.signed == 'false'
         with:
-          tag_name: v1.0.1-demo
-          name: 'DEBUG DEMO — Si Toleo Rasmi / Not an Official Release'
+          tag_name: v1.0.2-release-debugkey
+          name: 'RELEASE (debug key) — si sahihi ya kanisa / not church-signed'
           prerelease: true
           body: |
-            ## ⚠️ Build ya maonyesho (DEBUG) — si toleo rasmi
+            ## Toleo la RELEASE — limejengwa kwa uboreshaji kamili
 
-            APK hii imejengwa moja kwa moja kutoka `main` ya sasa (inajumuisha
-            Tenzi/Nyimbo 78 zenye maneno kamili, arifa za kibinafsi, Studio ya
-            Poster, n.k.), lakini **haijatiwa sahihi kwa keystore rasmi** kwa
-            sababu siri za kusaini bado hazijawekwa kwenye GitHub Secrets.
+            Hii ni **release build**, sio debug:
 
-            - Ni **prerelease / demo**, si `v1.0.0-release` rasmi.
-            - Usitumie data halisi ya wanachama wala kuusambaza kama toleo la
-              uzalishaji.
-            - Kusakinisha: pakua APK → fungua → ruhusu "Install from unknown
-              sources" kwenye simu yako ya Android.
+            - `--release` + `--split-per-abi`: maktaba za native kwa ABI moja
+              tu kwa kila faili, sio zote tatu.
+            - R8 minify + resource shrinking zimewashwa.
+            - Haidachi JIT, asserts wala symbols zisizohitajika.
 
-            Toleo rasmi lenye sahihi litachapishwa kwenye `v1.0.0-release`
-            mara tu `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
-            `ANDROID_KEY_ALIAS` na `ANDROID_KEY_PASSWORD` vitakapowekwa.
+            Ukubwa ni ndogo mara kadhaa kuliko debug APK. Ni ya haraka na
+            inatumia betri kidogo.
+
+            **Kikwazo kimoja:** imetiwa sahihi kwa **debug key**, sio keystore
+            rasmi ya kanisa. Kwa hivyo:
+
+            - Inaweza kusakinishwa kwenye simu yoyote (ruhusu "Install from
+              unknown sources").
+            - **Haiwezi** kupandishwa kwenye Play Store.
+            - **Haiwezi** ku-upgrade juu ya build rasmi, na build rasmi haiwezi
+              ku-upgrade juu ya hii — itabidi kuondoa kwanza.
+
+            ### Faili ipi nipakue?
+
+            | Faili | Tumia lini |
+            |---|---|
+            | `Zion-Jerusalem-arm64-v8a-debug-key.apk` | **Simu yoyote ya kisasa** (2017+) — ndogo zaidi |
+            | `Zion-Jerusalem-armeabi-v7a-debug-key.apk` | Simu za zamani sana (32-bit) |
+            | `Zion-Jerusalem-universal-debug-key.apk` | Hujui ABI yako — kubwa lakini inafanya kazi kila mahali |
+
+            ### Baada ya kusakinisha
+
+            Jaribu: **redio**, **mahubiri ya sauti**, **arifa**, na **kuingia**.
+            Hizi ndizo zinazotumia sehemu zinazoguswa na R8 na audio plugins.
 
             ---
 
-            ### ⚠️ DEBUG demo build — not an official release
+            ### English
 
-            Built from the current `main` (78 offline hymns, personalized
-            notifications, Poster Desk, etc.) but **not signed with the
-            official keystore**. Do not distribute as a production app or use
-            with real member data. Enable "Install from unknown sources" on
-            Android to install.
+            This is a **release** build (`--release --split-per-abi`, R8 minify,
+            resource shrinking) — not a debug build. It is signed with the debug
+            key because the official keystore secrets are not configured, so it
+            cannot be published to Play Store and cannot upgrade over an official
+            build, but it installs and runs normally and is a fraction of the
+            debug APK's size.
+
+            Pick `arm64-v8a` unless you have an old 32-bit phone; use
+            `universal` if you are unsure.
           files: |
-            release-artifacts/Zion-Jerusalem-Debug-Demo.apk
+            release-artifacts/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

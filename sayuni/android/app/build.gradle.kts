@@ -35,9 +35,42 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Signing: the workflow decodes the official keystore into
+            // android/key.properties when the ANDROID_KEYSTORE_* secrets exist,
+            // and this block uses it. When they do not exist, we fall back to
+            // the debug key so a release *build* is still possible — the point
+            // being that "release" means optimised, minified and small, which is
+            // what people install; it does not mean "signed by the church".
+            //
+            // A debug-key release cannot be published to Play Store and cannot
+            // upgrade over an official build, but it installs and runs. That is
+            // strictly better than shipping a 200 MB debug APK while waiting for
+            // a keystore.
+            val keystoreProperties = java.util.Properties()
+            val keystoreFile = rootProject.file("key.properties")
+            if (keystoreFile.exists()) {
+                keystoreFile.inputStream().use { keystoreProperties.load(it) }
+                signingConfigs.create("release") {
+                    storeFile = file(keystoreProperties.getProperty("storeFile"))
+                    storePassword = keystoreProperties.getProperty("storePassword")
+                    keyAlias = keystoreProperties.getProperty("keyAlias")
+                    keyPassword = keystoreProperties.getProperty("keyPassword")
+                }
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
+            }
+
+            // Shrinking: R8 removes unreachable code and renames everything it
+            // can. Flutter's own Dart code is already tree-shaken by the
+            // compiler, so the win here is on the Android/Java side and on
+            // resources. Rule files live in proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 }

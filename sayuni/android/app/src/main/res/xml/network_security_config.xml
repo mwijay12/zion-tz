@@ -3,28 +3,27 @@
   Cleartext (HTTP) policy.
 
   This file used to permit cleartext only for localhost/10.0.2.2 (the Vite dev
-  bridge) and forbid everything else. That is the right *default*, and it stays.
+  bridge) and forbid everything else. That is the right default, and it stays.
 
   What was wrong was the consequence, not the policy: seven of the curated
-  radio stations stream over plain `http://`. On a release build the
-  network-security layer refused those connections before the audio player ever
-  saw them, so the station rows rendered and then did nothing. Nothing in the UI
+  radio stations stream over plain http, and on a release build the
+  network security layer refused those connections before the audio player ever
+  saw them. The station rows rendered and then did nothing. Nothing in the UI
   said why, which is indistinguishable from "it is loading".
 
   There were two honest ways out:
 
-    1. Drop the HTTP stations.       → loses real Tanzanian gospel stations.
-    2. Allow cleartext for the       → keeps them, and is what every other
-       specific stream hosts only.      radio app in the region does.
+    1. Drop the HTTP stations.        Loses real Tanzanian gospel stations.
+    2. Allow cleartext for the        Keeps them, and is what every other
+       specific stream hosts only.     radio app in the region does.
 
-  Option 2, with the blast radius written down. Only these hosts are exempt;
-  `base-config` still forbids cleartext everywhere else, so Firebase, the
-  church API and the copilot proxy remain HTTPS-only and cannot be downgraded
-  by a config typo.
+  Option 2, with the blast radius written down. Only these hosts are exempt.
+  The base-config below still forbids cleartext everywhere else, so Firebase,
+  the church API and the copilot proxy remain HTTPS only and cannot be
+  downgraded by a config typo.
 
-  IMPORTANT — read this before adding a domain
-  --------------------------------------------
-  An `<domain>` entry here is a statement that you trust that host to serve
+  IMPORTANT: read this before adding a domain.
+  An entry here is a statement that you trust that host to serve
   unauthenticated audio over a channel anyone on the network can read and
   modify. That is acceptable for a public radio stream. It is NOT acceptable
   for anything carrying a token, a prayer request, a member name or a message.
@@ -32,8 +31,11 @@
 
   The app also refuses HTTP streams at the application layer (see
   lib/core/services/stream_verifier.dart) and labels them as unusable, so the
-  user is told rather than left waiting. That check runs before this file
-  matters, and it is what makes an HTTP station fail *honestly*.
+  user is told rather than left waiting. That check is what makes an HTTP
+  station fail honestly instead of silently.
+
+  Note for editors: XML comments may not contain a double hyphen, so the rules
+  above are drawn with single dashes on purpose.
 -->
 <network-security-config>
     <!-- Local development only. Release builds never call these. -->
@@ -44,9 +46,9 @@
 
     <!-- Radio streams. Public, unauthenticated audio. Nothing else goes here. -->
     <domain-config cleartextTrafficPermitted="true">
-        <!-- Zeno.fm — hosts several of the curated gospel stations. -->
+        <!-- Zeno.fm, hosts several of the curated gospel stations. -->
         <domain includeSubdomains="true">zeno.fm</domain>
-        <!-- Radio.co — Praise World Radio, Radio Maria. -->
+        <!-- Radio.co, Praise World Radio and Radio Maria. -->
         <domain includeSubdomains="true">radio.co</domain>
         <!-- Streamguys / StreamTheWorld family, common in East Africa. -->
         <domain includeSubdomains="true">streamguys.com</domain>

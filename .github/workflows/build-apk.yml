@@ -120,9 +120,10 @@ jobs:
           # published APK, so the toolchain is known-good beyond this gate.
           set +e
           FLAGS="--android-skip-build-dependency-validation"
-          # TEMP: ask gradle for the stacktrace that names the plugin forcing
-          # the root build.gradle.kts DSL evaluation. Remove once fixed.
-          export ORG_GRADLE_OPTS="-Dorg.gradle.warning.mode=all"
+          # TEMP: stacktrace, to identify which plugin forces the root
+          # build.gradle.kts DSL evaluation. Remove once the cause is fixed.
+          export ORG_GRADLE_PROJECT_org.gradle.warning.mode=all
+          FLAGS="$FLAGS --verbose-system-logs"
           if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
             flutter build apk --release $FLAGS > /tmp/build.log 2>&1
           else

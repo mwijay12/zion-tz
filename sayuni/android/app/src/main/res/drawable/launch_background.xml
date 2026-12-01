@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  The window Android shows between tapping the icon and Flutter's first frame.
-
-  Matching the Flutter splash background (values/colors.xml) removes the white
-  flash that used to sit in front of it. The centre mark is the church logo, so
-  the handover from this static image to the animated splash reads as one
-  continuous entrance rather than two screens.
--->
+<!-- Modify this file to customize your launch splash screen -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/splash_background_light" />
+    <item android:drawable="@android:color/white" />
 
-    <item>
+    <!-- You can insert your own image assets here -->
+    <!-- <item>
         <bitmap
             android:gravity="center"
-            android:src="@mipmap/ic_launcher" />
-    </item>
+            android:src="@mipmap/launch_image" />
+    </item> -->
 </layer-list>

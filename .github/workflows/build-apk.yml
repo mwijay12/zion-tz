@@ -79,7 +79,17 @@ jobs:
           flutter analyze --no-fatal-infos > /tmp/analyze.log 2>&1
           code=$?
           if [ $code -ne 0 ]; then
-            msg=$(grep -v '^$' /tmp/analyze.log | tail -30 | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk '{printf "%s%%0A", $0}')
+            # Annotations are size-capped, and this repo has 100+ deprecation
+            # `info` lines that would crowd out the one line that matters.
+            # Publish errors and warnings only; fall back to the tail (summary
+            # included) when there are none, so "N issues found" is never lost.
+            report=$(grep -E '^\s*(error|warning) •' /tmp/analyze.log)
+            if [ -z "$report" ]; then
+              report=$(grep -v '^$' /tmp/analyze.log | tail -25)
+            fi
+            report="$report
+          $(grep -E '^[0-9]+ issues? found|[0-9]+ issues? found' /tmp/analyze.log | tail -1)"
+            msg=$(printf '%s' "$report" | head -25 | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=flutter analyze failed::${msg}"
             exit $code
           fi

@@ -66,14 +66,42 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build Android APK (signed release if secrets present)
+      # A failing compile step used to be unreadable: the job log lives in
+      # blob storage that tooling and CI-status integrations often cannot
+      # reach, so "exit code 1" was the whole message. Analyse first, and
+      # publish the tail of any failure as a check annotation, which is
+      # readable through the API, the PR UI and `gh api .../annotations`.
+      - name: Analyze (Dart)
+        id: analyze
         working-directory: ./sayuni
         run: |
-          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            flutter build apk --release
-          else
-            flutter build apk --debug
+          set +e
+          flutter analyze --no-fatal-infos > /tmp/analyze.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            msg=$(grep -v '^$' /tmp/analyze.log | tail -30 | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=flutter analyze failed::${msg}"
+            exit $code
           fi
+          echo "analyze clean"
+
+      - name: Build Android APK (signed release if secrets present)
+        id: build
+        working-directory: ./sayuni
+        run: |
+          set +e
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            flutter build apk --release > /tmp/build.log 2>&1
+          else
+            flutter build apk --debug > /tmp/build.log 2>&1
+          fi
+          code=$?
+          if [ $code -ne 0 ]; then
+            msg=$(grep -v '^$' /tmp/build.log | tail -40 | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=APK build failed::${msg}"
+            exit $code
+          fi
+          grep -E "Built build|error|warning: " /tmp/build.log | tail -5
 
       - name: Prepare APK Artifacts
         run: |

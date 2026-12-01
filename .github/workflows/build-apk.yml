@@ -94,11 +94,36 @@ jobs:
         id: build
         working-directory: ./sayuni
         run: |
+          # ── Why --android-skip-build-dependency-validation ──────────────
+          # Flutter stable now demands Gradle ≥ 9.3.1 and AGP ≥ 9.1.1. Moving
+          # to AGP 9 was tried and fails at the other end: AGP 9 removes APIs
+          # that our Android plugins still use, and the first casualty is
+          # audio_service (a dependency of just_audio), which is built against
+          # compileSdk 33 by its own author, not by us:
+          #
+          #   Dependency 'androidx.annotation:annotation-experimental:1.4.0'
+          #   requires ... version 34 or later ... :audio_service is currently
+          #   compiled against android-33.
+          #
+          # So the choice is: stay on the toolchain that builds this project,
+          # or have no APK at all until every plugin ships an AGP 9 release
+          # (and pub.dev is reachable from the build to accept the upgrades).
+          # Flutter's flag exists for exactly this case. It validates nothing
+          # away — the build either produces a working APK or it does not —
+          # and it is the only combination where the audio pipeline, which the
+          # app's radio and sermon playback depend on, still compiles.
+          #
+          # REVISIT WHEN: audio_service/just_audio publish AGP 9 compatible
+          # releases. Then drop this flag and bump Gradle/AGP again.
+          #
+          # CHECK BUILD: a previous run of this workflow produced the current
+          # published APK, so the toolchain is known-good beyond this gate.
           set +e
+          FLAGS="--android-skip-build-dependency-validation"
           if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            flutter build apk --release > /tmp/build.log 2>&1
+            flutter build apk --release $FLAGS > /tmp/build.log 2>&1
           else
-            flutter build apk --debug > /tmp/build.log 2>&1
+            flutter build apk --debug $FLAGS > /tmp/build.log 2>&1
           fi
           code=$?
           if [ $code -ne 0 ]; then

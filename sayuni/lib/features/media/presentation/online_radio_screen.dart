@@ -840,7 +840,7 @@ class _OnlineRadioScreenState extends State<OnlineRadioScreen> {
                               border: Border.all(
                                   color: AppColors.gold.withOpacity(0.35)),
                             ),
-                            child: const Center(
+                            child: Center(
                               child: Icon(Icons.public_rounded,
                                   size: 24, color: AppColors.textSecondary),
                             ),

@@ -177,6 +177,15 @@ class SayuniCopilotService extends ChangeNotifier {
             actionType: actionType,
             actionData: Map<String, dynamic>.from(data['actionData'] ?? {}),
             isOffline: false,
+            // The server tells us whether the answer rests on a lookup. Both
+            // facts are kept: the links, and whether there were any.
+            sources: (data['sources'] as List?)
+                    ?.whereType<Map>()
+                    .map((m) =>
+                        CopilotSource.fromJson(Map<String, dynamic>.from(m)))
+                    .toList() ??
+                const [],
+            isGrounded: data['grounded'] == true,
           );
         }
       } else if (response.statusCode == 429) {

@@ -1,3 +1,9 @@
+import {
+  needsWebSearch,
+  searchForAnswer,
+  searchContextForPrompt,
+} from './search';
+
 // Sayuni Copilot — Vercel Edge Runtime (zero cold-start, no 10s timeout).
 // NOTE: This file exists in TWO places and must stay identical:
 //   - api/copilot.ts            (repo-root Vercel project — used by the APK)
@@ -304,8 +310,31 @@ export default async function handler(req: Request) {
       }
     }
 
+    // ── Grounding ────────────────────────────────────────────────────────
+    // The model's training data ends on a date; the questions do not. Anything
+    // that is about the world outside the church's own corpus is looked up
+    // first, and the prompt is built from *what was actually found*. The two
+    // branches are mutually exclusive on purpose: either the model has current
+    // facts and is told to use them, or it has none and is told to say so.
+    // There is no third branch where it guesses.
+    let groundingFragment = '';
+    let searchPayload: any = null;
+
+    if (needsWebSearch(cleanInput)) {
+      const found = await searchForAnswer(cleanInput);
+      groundingFragment = searchContextForPrompt(found);
+      searchPayload = {
+        available: found.available,
+        sources: found.sources,
+        fromCache: found.fromCache,
+      };
+      if (!found.available) {
+        console.warn('Web search unavailable for copilot query:', found.caveat);
+      }
+    }
+
     const messages = [
-      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'system', content: SYSTEM_PROMPT + groundingFragment },
       ...sanitizedHistory,
       { role: 'user', content: cleanInput },
     ];
@@ -344,6 +373,10 @@ export default async function handler(req: Request) {
         reply: parsed.reply || 'Ubarikiwe katika Sayuni.',
         action: parsed.action || 'none',
         actionData: parsed.actionData || {},
+        // Sources travel with the answer so the client can show them. An
+        // answer the user cannot check is the problem we are fixing.
+        sources: searchPayload?.sources ?? [],
+        grounded: !!searchPayload?.available,
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
